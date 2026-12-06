@@ -25,7 +25,7 @@ export function Prompter({ text, tokens, pos }: { text: string; tokens: Tokenize
   return (
     <div class="prompter big">
       {tokens.words.map((word, i) => {
-        const cls = i < current ? 'read' : i === current ? 'current' : 'todo';
+        const cls = (i < current ? 'read' : i === current ? 'current' : 'todo') + (tokens.lenient[i] ? ' lenient' : '');
         return (
           <>
             {breaksBefore.has(i) && <span class="para-break" />}

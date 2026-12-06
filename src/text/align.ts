@@ -16,6 +16,8 @@ export interface AlignResult {
   heardAt: string[];
   /** 스크립트 첫 음절 앞에 삽입된 음절 */
   leadingInsert: string;
+  /** inserts[i]: 스크립트 음절 i 앞에 삽입된 음절 (길이 n + 1) */
+  inserts: string[];
 }
 
 const OP_MATCH = 0;
@@ -105,7 +107,7 @@ export function alignSyllables(script: string[], heard: string[]): AlignResult {
   }
 
   const accuracy = readEnd === 0 ? 0 : Math.max(0, 1 - distance / readEnd);
-  return { readEnd, distance, accuracy, ops, heardAt, leadingInsert: inserts[0] };
+  return { readEnd, distance, accuracy, ops, heardAt, leadingInsert: inserts[0], inserts };
 }
 
 export interface WordResult {
@@ -113,9 +115,22 @@ export interface WordResult {
   original: string;
   heard: string;
   status: 'ok' | 'error' | 'unread';
+  /** 숫자·영문 어절: 딕션 채점에서 뺀다 */
+  lenient: boolean;
+  /** 이 어절에서 생긴 편집 수 (치환·누락·삽입) */
+  errors: number;
+  /** 이 어절에서 읽은 음절 수 */
+  readSyllables: number;
 }
 
 export interface ScriptAlignment extends AlignResult {
+  /**
+   * 딕션 정확도: 숫자·영문 어절을 뺀 나머지에서 1 − 편집 수 / 읽은 음절 수.
+   * (숫자·영문 어절이 없으면 1 − distance / readEnd와 같다)
+   */
+  accuracy: number;
+  /** 숫자·영문이 섞여 채점에서 뺀 어절 수 (읽은 범위 안) */
+  lenientWords: number;
   tokens: TokenizedScript;
   words: WordResult[];
   problemWords: ProblemWord[];
@@ -127,29 +142,78 @@ export function alignScript(scriptText: string, recognizedText: string): ScriptA
   const heard = normalize(recognizedText);
   const res = alignSyllables(tokens.syllables, heard);
 
+  // 삽입된 음절을 어절에 배정한다. 어절 경계의 삽입은 앞 어절에 붙이되,
+  // 뒤 어절만 숫자·영문 어절이면 뒤 어절에 붙인다('2.5%' → '이점오 퍼센트').
+  const n = tokens.syllables.length;
+  const insertOwner = (k: number): number => {
+    if (k === 0) return tokens.wordOf[0] ?? 0;
+    const prev = tokens.wordOf[k - 1];
+    const next = k < n ? tokens.wordOf[k] : -1;
+    if (next >= 0 && next !== prev && tokens.lenient[next] && !tokens.lenient[prev]) return next;
+    return prev;
+  };
+  const wordInserts: string[] = new Array(tokens.words.length).fill('');
+  const before: string[] = new Array(tokens.words.length).fill(''); // 어절 앞에 붙는 삽입
+  for (let k = 0; k <= Math.min(res.readEnd, n); k++) {
+    const ins = res.inserts[k];
+    if (!ins) continue;
+    // 어절 안쪽 삽입은 아래에서 어절별로 처리한다
+    if (k > 0 && k < n && tokens.wordOf[k - 1] === tokens.wordOf[k]) continue;
+    const owner = insertOwner(k);
+    if (k < n && owner === tokens.wordOf[k] && (k === 0 || tokens.wordOf[k - 1] !== owner)) before[owner] += ins;
+    else wordInserts[owner] += ins;
+  }
+
   const words: WordResult[] = tokens.words.map((original, w) => {
     const start = tokens.wordStart[w];
-    const end = w + 1 < tokens.words.length ? tokens.wordStart[w + 1] : tokens.syllables.length;
+    const end = w + 1 < tokens.words.length ? tokens.wordStart[w + 1] : n;
+    const lenient = tokens.lenient[w];
+    const base = { index: w, original, lenient };
     if (start === end) {
       // 음절이 없는 어절(문장부호만 있음)
       const prevOk = start === 0 || start <= res.readEnd;
-      return { index: w, original, heard: '', status: prevOk ? 'ok' : 'unread' };
+      return { ...base, heard: '', status: prevOk ? 'ok' : 'unread', errors: 0, readSyllables: 0 };
     }
-    if (start >= res.readEnd) return { index: w, original, heard: '', status: 'unread' };
-    let heardText = w === 0 ? res.leadingInsert : '';
-    let ok = w === 0 ? res.leadingInsert === '' : true;
+    if (start >= res.readEnd) return { ...base, heard: '', status: 'unread', errors: 0, readSyllables: 0 };
+    let heardText = before[w];
+    let errors = before[w].length;
+    let read = 0;
     for (let k = start; k < end; k++) {
       const op = res.ops[k];
       if (op === 'unread') continue;
-      heardText += res.heardAt[k];
-      if (op !== 'match' || res.heardAt[k].length !== 1) ok = false;
+      read++;
+      if (op === 'match' || op === 'sub') heardText += res.heardAt[k][0];
+      if (op !== 'match') errors++;
+      // 어절 안쪽 삽입 (다음 음절 앞)
+      if (k + 1 < end && res.inserts[k + 1]) {
+        heardText += res.inserts[k + 1];
+        errors += res.inserts[k + 1].length;
+      }
     }
-    return { index: w, original, heard: heardText, status: ok ? 'ok' : 'error' };
+    // 어절 끝 경계에 배정된 삽입
+    const endIns = wordInserts[w];
+    heardText += endIns;
+    errors += endIns.length;
+    return { ...base, heard: heardText, status: errors === 0 ? 'ok' : 'error', errors, readSyllables: read };
   });
 
+  let errSum = 0;
+  let readSum = 0;
+  let lenientWords = 0;
+  for (const w of words) {
+    if (w.status === 'unread') continue;
+    if (w.lenient) {
+      lenientWords++;
+      continue;
+    }
+    errSum += w.errors;
+    readSum += w.readSyllables;
+  }
+  const accuracy = readSum === 0 ? 0 : Math.max(0, 1 - errSum / readSum);
+
   const problemWords = words
-    .filter((w) => w.status === 'error')
+    .filter((w) => w.status === 'error' && !w.lenient)
     .map((w) => ({ original: w.original, heard: w.heard }));
 
-  return { ...res, tokens, words, problemWords };
+  return { ...res, accuracy, lenientWords, tokens, words, problemWords };
 }

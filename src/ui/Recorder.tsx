@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { PracticeSession, type LiveState, type PracticeResult } from '../session/practice';
-import { DEFAULT_SCORE_SETTINGS } from '../analysis/score';
 import { ScreenWakeLock } from '../pwa/wakeLock';
 import { Prompter } from './Prompter';
 import { LiveBar } from './LiveBar';
+import { SourceLine } from './SourceLine';
 import type { StartRequest } from './Setup';
 
 export function Recorder({ req, onDone, onCancel }: {
@@ -11,7 +11,7 @@ export function Recorder({ req, onDone, onCancel }: {
   onDone: (r: PracticeResult) => void;
   onCancel: () => void;
 }) {
-  const session = useMemo(() => new PracticeSession({ text: req.text, useAsr: req.useAsr }), [req]);
+  const session = useMemo(() => new PracticeSession({ text: req.text, useAsr: req.settings.useAsr, settings: req.settings }), [req]);
   const [s, setS] = useState<LiveState | null>(null);
 
   useEffect(() => {
@@ -39,10 +39,12 @@ export function Recorder({ req, onDone, onCancel }: {
 
   return (
     <section class="recorder">
-      <p class="muted small">{req.title}</p>
+      <p class="muted small">{req.title}{req.range === 'all' ? '' : ` · ${req.range + 1}문단`}</p>
       <Prompter text={req.text} tokens={session.tokens} pos={s.pos} />
+      {session.tokens.lenient.some(Boolean) && <p class="muted small">점선 밑줄 어절(숫자·영문)은 딕션 채점에서 뺍니다.</p>}
+      {req.script.source && <SourceLine source={req.script.source} />}
       {s.phase === 'analyzing' && <p class="muted">분석 중…</p>}
-      <LiveBar s={s} settings={DEFAULT_SCORE_SETTINGS} onStop={async () => onDone(await session.finish())} />
+      <LiveBar s={s} settings={req.settings} onStop={async () => onDone(await session.finish())} />
     </section>
   );
 }

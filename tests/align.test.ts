@@ -82,3 +82,54 @@ describe('alignScript', () => {
     expect(r.distance).toBe(0);
   });
 });
+
+describe('숫자·영문 어절', () => {
+  it('숫자 어절은 표기가 달라도 딕션 정확도에서 뺀다', () => {
+    const r = alignScript('올해 성장률은 2.5% 수준입니다', '올해 성장률은 이점오 퍼센트 수준입니다');
+    expect(r.accuracy).toBe(1);
+    expect(r.lenientWords).toBe(1);
+    expect(r.problemWords).toEqual([]);
+    expect(r.words.find((w) => w.original === '2.5%')!.lenient).toBe(true);
+  });
+
+  it('숫자 어절이 있어도 다른 어절 오류는 잡는다', () => {
+    const r = alignScript('AI 기술이 발전합니다', 'AI 기수리 발전합니다');
+    expect(r.problemWords).toEqual([{ original: '기술이', heard: '기수리' }]);
+    expect(r.accuracy).toBeCloseTo(1 - 2 / 8); // 술→수, 이→리
+  });
+
+  it('숫자·영문이 없으면 1 − 편집거리 / readEnd와 같다', () => {
+    const r = alignScript('간장 공장 공장장은 강 공장장이고', '간장 공장장 공장잔은 강 공장장이고 된장');
+    expect(r.accuracy).toBeCloseTo(1 - r.distance / r.readEnd);
+  });
+});
+
+describe('어절별 오류 합계', () => {
+  it('무작위 치환·누락·삽입에서도 어절별 오류 합 = 편집거리', () => {
+    let seed = 7;
+    const rand = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
+    const pool = [...'가나다라마바사아자차카타파하공장된간'];
+    for (let trial = 0; trial < 200; trial++) {
+      const words = Array.from({ length: 3 + rand(6) }, () => Array.from({ length: 1 + rand(4) }, () => pool[rand(pool.length)]).join(''));
+      const script = words.join(' ');
+      const heard = [...words.join('')];
+      for (let e = rand(5); e > 0; e--) {
+        const k = rand(heard.length + 1);
+        const kind = rand(3);
+        if (kind === 0 && k < heard.length) heard[k] = pool[rand(pool.length)];
+        else if (kind === 1 && k < heard.length) heard.splice(k, 1);
+        else heard.splice(k, 0, pool[rand(pool.length)]);
+      }
+      const r = alignScript(script, heard.join(''));
+      const errSum = r.words.reduce((a, w) => a + w.errors, 0);
+      expect(errSum).toBe(r.distance);
+      if (r.readEnd > 0) expect(r.accuracy).toBeCloseTo(1 - r.distance / r.readEnd);
+    }
+  });
+
+  it('숫자 어절 앞 경계 삽입은 숫자 어절에 붙는다', () => {
+    const r = alignScript('올해 성장률은 2.5% 수준입니다', '올해 성장률은 이점오 퍼센트 수준입니다');
+    expect(r.words[1]).toMatchObject({ original: '성장률은', status: 'ok' });
+    expect(r.words[2].heard).toBe('이점오퍼센트');
+  });
+});
