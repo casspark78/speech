@@ -1,0 +1,38 @@
+:root {
+  --fg: #111827;
+  --muted: #6b7280;
+  --bg: #ffffff;
+  --card: #f3f4f6;
+  --accent: #1d4ed8;
+  --ok: #111827;
+  --err: #dc2626;
+  --unread: #9ca3af;
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+  line-height: 1.6;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #f3f4f6; --muted: #9ca3af; --bg: #111827; --card: #1f2937; --ok: #f3f4f6; --unread: #6b7280; --err: #f87171; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+header { padding: 12px 16px; background: var(--accent); color: #fff; }
+header h1 { margin: 0; font-size: 1.1rem; }
+main { max-width: 720px; margin: 0 auto; padding: 16px; }
+h2 { margin-top: 0; }
+.muted { color: var(--muted); }
+label { display: block; margin: 12px 0; font-weight: 600; }
+select, textarea { display: block; width: 100%; margin-top: 4px; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--muted); background: var(--bg); color: var(--fg); }
+.prompter { background: var(--card); border-radius: 12px; padding: 16px; font-size: 1.3rem; line-height: 2; }
+.w.ok { color: var(--ok); }
+.w.error { color: var(--err); text-decoration: underline wavy; text-underline-offset: 4px; }
+.w.unread { color: var(--unread); }
+.stats { display: flex; gap: 12px; margin: 16px 0; }
+.stats div { flex: 1; background: var(--card); border-radius: 12px; padding: 8px 12px; }
+.stats dt { font-size: .8rem; color: var(--muted); }
+.stats dd { margin: 0; font-size: 1.2rem; font-weight: 700; }
+.problems { padding-left: 20px; }
+.toast { width: max-content; max-width: calc(100% - 32px); white-space: nowrap; position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 8px; align-items: center; background: var(--fg); color: var(--bg); padding: 10px 14px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+button { font: inherit; border: 0; border-radius: 8px; padding: 6px 12px; background: var(--accent); color: #fff; cursor: pointer; }
+button.ghost { background: transparent; color: inherit; }
