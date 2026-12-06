@@ -33,6 +33,59 @@ select, textarea { display: block; width: 100%; margin-top: 4px; font: inherit; 
 .stats dt { font-size: .8rem; color: var(--muted); }
 .stats dd { margin: 0; font-size: 1.2rem; font-weight: 700; }
 .problems { padding-left: 20px; }
-.toast { width: max-content; max-width: calc(100% - 32px); white-space: nowrap; position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 8px; align-items: center; background: var(--fg); color: var(--bg); padding: 10px 14px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
+.toast { width: max-content; max-width: calc(100% - 32px); white-space: nowrap; position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 3; display: flex; gap: 8px; align-items: center; background: var(--fg); color: var(--bg); padding: 10px 14px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
 button { font: inherit; border: 0; border-radius: 8px; padding: 6px 12px; background: var(--accent); color: #fff; cursor: pointer; }
 button.ghost { background: transparent; color: inherit; }
+
+/* 2단계: 설정·녹음·요약 화면 */
+header { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 2; }
+header h1 { cursor: pointer; }
+button.light { color: #fff; }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { display: block; width: 100%; padding: 14px; font-size: 1.1rem; font-weight: 700; margin: 20px 0 8px; }
+h2 { font-size: 1rem; margin: 20px 0 8px; }
+.seg { display: flex; gap: 8px; margin-bottom: 8px; }
+.seg button { flex: 1; background: var(--card); color: var(--fg); }
+.seg button.on { background: var(--accent); color: #fff; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+.check input { margin-top: 6px; width: 20px; height: 20px; }
+.check small { display: block; }
+.small { font-size: .85rem; }
+.error { color: var(--err); font-weight: 600; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }
+
+.recorder { padding-bottom: 120px; }
+.prompter.big { font-size: 1.6rem; line-height: 2.1; word-break: keep-all; }
+.w.read { color: var(--unread); }
+.w.current { background: #fde68a; color: #111827; border-radius: 6px; padding: 0 4px; }
+.w.todo { color: var(--fg); }
+.para-break { display: block; height: .8em; }
+
+.livebar { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: auto 1fr auto auto; grid-template-areas: 'time meter spm stop' 'asr asr asr asr'; gap: 4px 12px; align-items: center; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--card); box-shadow: 0 -2px 12px rgba(0,0,0,.12); }
+.lb-time { grid-area: time; font-variant-numeric: tabular-nums; font-size: 1.2rem; font-weight: 700; }
+.lb-meter { grid-area: meter; height: 12px; background: var(--bg); border-radius: 6px; overflow: hidden; }
+.lb-fill { height: 100%; background: linear-gradient(90deg, #22c55e 0 70%, #eab308 70% 90%, #ef4444 90%); transition: width 50ms linear; }
+.lb-spm { grid-area: spm; font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; min-width: 64px; }
+.lb-spm small { display: block; font-size: .7rem; font-weight: 400; color: var(--muted); }
+.lb-spm.fast { color: var(--err); }
+.lb-spm.slow { color: #d97706; }
+.lb-spm.good { color: #16a34a; }
+.stop { grid-area: stop; width: 48px; height: 48px; border-radius: 50%; background: var(--err); font-size: 1.1rem; }
+.lb-asr { grid-area: asr; font-size: .75rem; color: var(--muted); }
+.lb-asr.listening::before { content: '● '; color: #16a34a; }
+
+.total { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 8px 0 16px; font-size: 1.4rem; }
+.total b { font-size: 2.6rem; }
+.grade { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-size: 2rem; font-weight: 800; }
+.stats.small dd { font-size: 1rem; }
+.stats dd { white-space: nowrap; }
+.stats dd small { font-size: .7rem; font-weight: 400; margin-left: 2px; }
+.card { background: var(--card); border-radius: 12px; padding: 12px 16px; margin: 12px 0; }
+.card h3 { margin: 0 0 4px; font-size: 1rem; }
+.card p { margin: 4px 0; }
+.card ul { margin: 8px 0 0; padding-left: 20px; }
+.strengths h3 { color: #16a34a; }
+audio { width: 100%; }
+.notes { padding-left: 18px; }
+.problems b { color: var(--err); }

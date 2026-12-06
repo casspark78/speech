@@ -178,8 +178,14 @@ export function buildFeedback(input: FeedbackInput): Feedback {
     .slice(0, MAX_CARDS)
     .map((i) => ({ key: i.key, lost: Math.round(lostOf(i) * 10) / 10, ...RULES[i.key](m, settings, words) }));
 
+  // 측정하지 못해 감점하지 않은 항목은 강점으로 보지 않는다
+  const unmeasured = new Set<ScoreItemKey>();
+  if (m.cv === null) unmeasured.add('consistency');
+  if (m.endDropRate === null) unmeasured.add('endDrop');
+  if (m.pitchStSd === null) unmeasured.add('pitch');
+
   const strengths = result.items
-    .filter((i) => i.got / i.max >= STRENGTH_RATIO)
+    .filter((i) => i.got / i.max >= STRENGTH_RATIO && !unmeasured.has(i.key))
     .map((i) => ({ key: i.key, title: STRENGTH_TITLES[i.key](m), detail: `${Math.round(i.got * 10) / 10}/${i.max}점` }));
 
   const notes = [

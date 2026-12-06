@@ -18,6 +18,14 @@ describe('buildFeedback', () => {
     expect(f.strengths).toHaveLength(9);
   });
 
+  it('측정하지 못한 항목은 강점에 넣지 않는다', () => {
+    const f = fb({ ...good, cv: null, endDropRate: null, pitchStSd: null });
+    expect(f.strengths.map((x) => x.key)).not.toContain('consistency');
+    expect(f.strengths.map((x) => x.key)).not.toContain('endDrop');
+    expect(f.strengths.map((x) => x.key)).not.toContain('pitch');
+    expect(f.strengths).toHaveLength(6);
+  });
+
   it('잃은 점수가 큰 순서로 최대 4개', () => {
     const f = fb({
       ...good, accuracy: 0.85, spm: 400, snr: 15, endDropRate: 0.5, pitchStSd: 1.5, longPauses: 3,
