@@ -1,10 +1,20 @@
 import type { Frame } from '../types';
 import { detectPitch, rmsDb } from './pitch';
+import { NoiseFloorTracker } from './level';
 
 export const FRAME_MS = 50;
 
 export interface CaptureCallbacks {
-  onFrame?: (f: Frame) => void;
+  /** floor: 지금까지 추정한 배경 소음 수준(dBFS) */
+  onFrame?: (f: Frame, floor: number) => void;
+}
+
+export interface CaptureOptions {
+  /**
+   * 브라우저 자동 볼륨 조절. 끄면 발성 크기를 정확히 잴 수 있지만 기기에 따라 입력이 매우 작다.
+   * 입력이 너무 작은 기기에서만 켠다.
+   */
+  autoGainControl: boolean;
 }
 
 export interface CaptureResult {
@@ -34,14 +44,14 @@ export class MicCapture {
   private t0 = 0;
   private mimeType = '';
 
-  constructor(private cb: CaptureCallbacks = {}) {}
+  constructor(private cb: CaptureCallbacks = {}, private opt: CaptureOptions = { autoGainControl: false }) {}
 
   /** 마이크 권한을 얻고 측정·녹음을 시작한다. */
   async start(): Promise<void> {
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: {
-        // 자동 볼륨 조절을 끄지 않으면 발성 크기를 측정할 수 없다.
-        autoGainControl: false,
+        // 자동 볼륨 조절을 끄지 않으면 발성 크기를 정확히 측정할 수 없다.
+        autoGainControl: this.opt.autoGainControl,
         noiseSuppression: false,
         echoCancellation: false,
         channelCount: 1,
@@ -68,13 +78,16 @@ export class MicCapture {
     this.t0 = performance.now();
     const buf = new Float32Array(this.analyser.fftSize);
     const sr = this.ctx.sampleRate;
+    const floor = new NoiseFloorTracker();
     this.timer = window.setInterval(() => {
       if (!this.analyser) return;
       this.analyser.getFloatTimeDomainData(buf);
       const db = rmsDb(buf);
-      const f: Frame = { t: Math.round(performance.now() - this.t0), db, f0: db > -70 ? detectPitch(buf, sr) : null };
+      const fl = floor.update(db);
+      // 피치는 배경 소음보다 뚜렷이 큰 프레임에서만 잰다 (기기마다 입력 크기가 달라 고정 dB 기준은 쓰지 않는다)
+      const f: Frame = { t: Math.round(performance.now() - this.t0), db, f0: db > fl + 6 ? detectPitch(buf, sr) : null };
       this.frames.push(f);
-      this.cb.onFrame?.(f);
+      this.cb.onFrame?.(f, fl);
     }, FRAME_MS);
   }
 

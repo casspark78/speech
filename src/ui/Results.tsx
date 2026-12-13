@@ -1,5 +1,8 @@
-import { useEffect, useMemo } from 'preact/hooks';
 import type { ResultView } from '../session/result';
+import { NormalizedAudio } from './NormalizedAudio';
+
+/** 말소리 입력이 이보다 작으면 마이크 안내를 띄운다 (dBFS) */
+const QUIET_INPUT_DB = -45;
 
 const AREAS: { key: 'diction' | 'speed' | 'voice' | 'expression'; label: string; max: number }[] = [
   { key: 'diction', label: '딕션', max: 35 },
@@ -19,8 +22,6 @@ export interface ResultsActions {
 }
 
 export function Results({ v, actions }: { v: ResultView; actions: ResultsActions }) {
-  const url = useMemo(() => (v.blob ? URL.createObjectURL(v.blob) : null), [v]);
-  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
   const { scores } = v.result;
   const m = v.attempt.metrics;
   const a = v.attempt;
@@ -85,8 +86,20 @@ export function Results({ v, actions }: { v: ResultView; actions: ResultsActions
         </article>
       )}
 
+      {m.levelDb !== undefined && m.levelDb < QUIET_INPUT_DB && (
+        <article class="card notice">
+          <h4>마이크 입력이 작게 잡혔습니다</h4>
+          <p>말소리 평균 입력 {Math.round(m.levelDb)}dBFS. 점수는 배경 소음 대비로 계산해서 영향이 적지만, 너무 작으면 측정이 부정확해질 수 있습니다.</p>
+          <ul>
+            <li>휴대폰 아래쪽(또는 위쪽) 마이크 구멍을 손이나 케이스가 가리지 않았는지 확인하세요.</li>
+            <li>기기와 입 사이를 약 30cm로 유지하세요. 블루투스 이어폰이 연결돼 있으면 그쪽 마이크가 쓰일 수 있습니다.</li>
+            <li>계속 작으면 설정에서 '마이크 자동 볼륨 조절'을 켜 보세요(발성 점수 정확도는 낮아집니다).</li>
+          </ul>
+        </article>
+      )}
+
       <h3>녹음 다시 듣기</h3>
-      {url ? <audio controls src={url} /> : <p class="muted small">녹음 파일이 없습니다. 녹음은 최근 10회분만 보관합니다.</p>}
+      {v.blob ? <NormalizedAudio blob={v.blob} /> : <p class="muted small">녹음 파일이 없습니다. 녹음은 최근 10회분만 보관합니다.</p>}
 
       {a.transcript && (
         <details>
@@ -97,7 +110,7 @@ export function Results({ v, actions }: { v: ResultView; actions: ResultsActions
 
       <ul class="notes muted small">
         {(a.lenientWords ?? 0) > 0 && <li>숫자·영문이 들어간 어절 {a.lenientWords}개는 딕션 채점에서 뺐습니다.</li>}
-        {a.agcStillOn && <li>이 기기는 자동 볼륨 조절을 끌 수 없어 발성 점수가 실제와 다를 수 있습니다.</li>}
+        {a.agcStillOn && <li>자동 볼륨 조절이 켜진 상태로 녹음되어 발성 점수(크기·안정성·끝 흐림)가 실제와 다를 수 있습니다.</li>}
         {v.feedback.notes.map((n) => <li>{n}</li>)}
       </ul>
 

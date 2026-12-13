@@ -17,14 +17,14 @@ const ASR_LABEL: Record<LiveState['asr'], string> = {
 
 /** 화면 아래 실시간 표시: 경과 시간, 볼륨 미터, 현재 속도, 정지 버튼 */
 export function LiveBar({ s, settings, onStop }: { s: LiveState; settings: ScoreSettings; onStop: () => void }) {
-  // −60dB ~ 0dB를 0~100%로
-  const level = Math.max(0, Math.min(100, ((s.db + 60) / 60) * 100));
+  // 배경 소음 대비 크기 (기기마다 마이크 입력 크기가 달라 dBFS를 그대로 쓰지 않는다)
+  const level = s.level * 100;
   const spm = s.liveSpm;
   const spmClass = spm === null ? '' : spm > settings.spmMax ? 'fast' : spm < settings.spmMin ? 'slow' : 'good';
   return (
     <div class="livebar">
       <div class="lb-time" aria-label="경과 시간">{mmss(s.elapsedMs)}</div>
-      <div class="lb-meter" role="meter" aria-label="볼륨" aria-valuenow={Math.round(s.db)} aria-valuemin={-60} aria-valuemax={0}>
+      <div class="lb-meter" role="meter" aria-label="볼륨" aria-valuenow={Math.round(level)} aria-valuemin={0} aria-valuemax={100}>
         <div class="lb-fill" style={{ width: `${level}%` }} />
       </div>
       <div class={`lb-spm ${spmClass}`} aria-label="현재 속도">

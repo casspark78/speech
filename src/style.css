@@ -147,3 +147,4 @@ table.history { width: 100%; border-collapse: collapse; margin-top: 16px; font-s
 .history tbody tr:hover, .history tbody tr:focus { background: var(--card); outline: none; }
 .h-title { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 480px) { .history th:nth-child(3), .history td:nth-child(3), .history th:nth-child(4), .history td:nth-child(4), .history th:nth-child(5), .history td:nth-child(5), .history th:nth-child(6), .history td:nth-child(6) { display: none; } }
+.notice { border-left: 4px solid #d97706; }

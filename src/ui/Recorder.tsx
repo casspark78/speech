@@ -11,7 +11,7 @@ export function Recorder({ req, onDone, onCancel }: {
   onDone: (r: PracticeResult) => void;
   onCancel: () => void;
 }) {
-  const session = useMemo(() => new PracticeSession({ text: req.text, useAsr: req.settings.useAsr, settings: req.settings }), [req]);
+  const session = useMemo(() => new PracticeSession({ text: req.text, useAsr: req.settings.useAsr, settings: req.settings, micAgc: req.settings.micAgc }), [req]);
   const [s, setS] = useState<LiveState | null>(null);
 
   useEffect(() => {
