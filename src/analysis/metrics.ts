@@ -164,6 +164,7 @@ export function computeMetrics(input: MetricInput, opt: MetricOptions = METRIC_D
     pitchStSd,
     pauseRatio: speakTime > 0 ? pauseTotal / speakTime : 0,
     longPauses: pausesMs.filter((p) => p >= opt.longPauseMs).length,
+    levelDb: median(voicedDb),
   };
 }
 

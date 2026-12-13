@@ -41,6 +41,8 @@ export interface Metrics {
   pitchStSd: number | null; // 반음, 피치 표본이 부족하면 null
   pauseRatio: number;
   longPauses: number;
+  /** 말소리 구간의 입력 크기 중앙값 (dBFS). 채점에는 쓰지 않고 마이크 안내용. 예전 기록에는 없다. */
+  levelDb?: number;
 }
 
 export interface Scores {

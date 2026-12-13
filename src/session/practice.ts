@@ -1,4 +1,5 @@
 import { MicCapture, type CaptureResult } from '../audio/capture';
+import { VOICE_ABOVE_FLOOR_DB, meterLevel } from '../audio/level';
 import { WebSpeechRecognizer, isWebSpeechSupported } from '../asr/webSpeech';
 import type { Recognizer, RecognizerError } from '../asr/types';
 import { computeMetrics } from '../analysis/metrics';
@@ -15,6 +16,8 @@ export interface LiveState {
   phase: 'idle' | 'starting' | 'recording' | 'analyzing' | 'done' | 'error';
   elapsedMs: number;
   db: number;
+  /** 볼륨 미터 0~1 (배경 소음 대비) */
+  level: number;
   /** 읽은 음절 수 (실시간 추적, 음성 인식이 없으면 목표 속도로 진행하는 안내 위치) */
   pos: number;
   /** 최근 15초 속도 (음절/분), 계산할 수 없으면 null */
@@ -39,10 +42,11 @@ export interface PracticeOptions {
   text: string;
   useAsr: boolean;
   settings?: ScoreSettings;
+  /** 마이크 자동 볼륨 조절 사용 (입력이 너무 작은 기기용) */
+  micAgc?: boolean;
 }
 
 const LIVE_SPM_WINDOW_MS = 15_000;
-const SPEECH_DB = -50; // 안내 위치를 움직이기 시작할 대략적인 소리 크기
 
 export class PracticeSession {
   readonly tokens: TokenizedScript;
@@ -59,8 +63,8 @@ export class PracticeSession {
     this.tokens = tokenizeScript(opt.text);
     this.scriptStr = this.tokens.syllables.join('');
     this.settings = opt.settings ?? DEFAULT_SCORE_SETTINGS;
-    this.state = { phase: 'idle', elapsedMs: 0, db: -100, pos: 0, liveSpm: null, asr: 'off', transcript: '' };
-    this.capture = new MicCapture({ onFrame: (f) => this.onFrame(f.t, f.db) });
+    this.state = { phase: 'idle', elapsedMs: 0, db: -100, level: 0, pos: 0, liveSpm: null, asr: 'off', transcript: '' };
+    this.capture = new MicCapture({ onFrame: (f, floor) => this.onFrame(f.t, f.db, floor) }, { autoGainControl: opt.micAgc ?? false });
   }
 
   get phase(): LiveState['phase'] {
@@ -109,9 +113,10 @@ export class PracticeSession {
     this.set({ phase: 'recording' });
   }
 
-  private onFrame(t: number, db: number): void {
-    const patch: Partial<LiveState> = { elapsedMs: t, db };
-    if (this.firstVoiceMs === null && db > SPEECH_DB) this.firstVoiceMs = t;
+  private onFrame(t: number, db: number, floor: number): void {
+    const patch: Partial<LiveState> = { elapsedMs: t, db, level: meterLevel(db, floor) };
+    // 처음 0.5초는 배경 소음을 익히는 시간
+    if (this.firstVoiceMs === null && t > 500 && db > floor + VOICE_ABOVE_FLOOR_DB) this.firstVoiceMs = t;
     if (this.state.asr !== 'listening' && this.firstVoiceMs !== null) {
       // 음성 인식이 없으면 권장 속도 중간값으로 진행 위치를 안내한다
       const target = (this.settings.spmMin + this.settings.spmMax) / 2;

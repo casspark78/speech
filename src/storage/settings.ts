@@ -2,11 +2,13 @@ import { DEFAULT_SCORE_SETTINGS, type ScoreSettings } from '../analysis/score';
 
 export interface AppSettings extends ScoreSettings {
   useAsr: boolean;
+  /** 마이크 자동 볼륨 조절 (기본 끔: 발성 크기를 정확히 재기 위해) */
+  micAgc: boolean;
 }
 
 const KEY = 'speech-coach:settings';
 
-export const DEFAULT_SETTINGS: AppSettings = { ...DEFAULT_SCORE_SETTINGS, useAsr: true };
+export const DEFAULT_SETTINGS: AppSettings = { ...DEFAULT_SCORE_SETTINGS, useAsr: true, micAgc: false };
 
 export function loadSettings(): AppSettings {
   try {
@@ -31,5 +33,5 @@ export function sanitize(s: AppSettings): AppSettings {
   let spmMax = clamp(s.spmMax, 110, 600);
   if (spmMax - spmMin < 10) spmMax = Math.min(600, spmMin + 10);
   if (spmMax - spmMin < 10) spmMin = spmMax - 10;
-  return { spmMin, spmMax, useAsr: s.useAsr !== false };
+  return { spmMin, spmMax, useAsr: s.useAsr !== false, micAgc: s.micAgc === true };
 }

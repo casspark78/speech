@@ -145,6 +145,21 @@ export function Setup({ onStart }: { onStart: (r: StartRequest) => void }) {
         <p class="muted small">쉼을 포함한 속도입니다. 뉴스 앵커는 대략 분당 300음절 안팎으로 읽습니다. 바꾼 기준은 다음 연습부터 적용됩니다.</p>
       </details>
 
+      <details class="settings">
+        <summary>마이크: 자동 볼륨 조절 {settings.micAgc ? '켬' : '끔'}</summary>
+        <label class="check">
+          <input type="checkbox" checked={settings.micAgc} onChange={(e) => updateSettings({ micAgc: (e.target as HTMLInputElement).checked })} />
+          <span>
+            마이크 자동 볼륨 조절 켜기
+            <small class="muted">
+              기본은 꺼 두어 목소리 크기를 그대로 잽니다. 녹음이 계속 너무 작게 잡히는 기기에서만 켜세요.
+              켜면 녹음은 커지지만 기기가 소리 크기를 바꿔 '발성' 점수(크기·안정성·끝 흐림)가 실제와 달라질 수 있습니다.
+              다시 듣기 음량은 켜지 않아도 자동으로 보정됩니다.
+            </small>
+          </span>
+        </label>
+      </details>
+
       <button class="primary" disabled={!text.trim()} onClick={start}>녹음 시작</button>
       <p class="muted small">기기와 입 사이를 약 30cm로 유지하고, 같은 환경에서 녹음해야 기록을 비교할 수 있습니다.</p>
     </section>
