@@ -18,6 +18,12 @@ npm run preview  # 빌드 결과 확인 (서비스 워커는 이 모드에서 �
 텔레프롬프터는 권장 속도 중간값으로 진행 위치를 안내합니다.
 하위 경로에 배포할 때는 `BASE_PATH=/speech/ npm run build`처럼 지정합니다.
 
+## 배포 (GitHub Pages)
+
+`main`에 푸시하면 `.github/workflows/deploy.yml`이 테스트·빌드 후 `https://<사용자>.github.io/<저장소>/`에 배포합니다.
+처음 한 번은 저장소 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 바꿔야 합니다.
+Actions 탭에서 수동 실행(workflow_dispatch)도 할 수 있습니다.
+
 ## 스크립트와 저작권
 
 - **기본 스크립트**: 대한민국 정책브리핑 정책뉴스 중 "텍스트에 한하여 공공누리 제1유형(출처표시)" 조건이 붙은 기사입니다.
